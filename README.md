@@ -92,25 +92,33 @@ sticky sessions first.
 
 ### Fly.io
 
+Install the CLI first. On Windows the command is `flyctl`; macOS and Linux also
+alias it to `fly`.
+
+```bash
+winget install Fly-io.flyctl    # Windows; or: brew install flyctl
+flyctl auth login               # or `flyctl auth signup` for a new account
+```
+
 `fly.toml` is set up for this: one machine that is never parked, a health check
 on `/api/health`, and migrations as the release command. Change `app` to a name
 you own and `primary_region` to the region nearest your players.
 
 ```bash
-fly launch --no-deploy          # claims the app name, keeps this fly.toml
-fly postgres create             # or bring your own database
-fly postgres attach <db-name>   # sets DATABASE_URL for you
+flyctl launch --no-deploy          # claims the app name, keeps this fly.toml
+flyctl postgres create             # or bring your own database
+flyctl postgres attach <db-name>   # sets DATABASE_URL for you
 ```
 
 Then set the two secrets Fly cannot work out for you, and deploy:
 
 ```bash
-fly secrets set SESSION_SECRET="$(node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))")"
-fly secrets set APP_ORIGIN="https://<your-app>.fly.dev"
-fly deploy
+flyctl secrets set SESSION_SECRET="$(node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))")"
+flyctl secrets set APP_ORIGIN="https://<your-app>.fly.dev"
+flyctl deploy
 ```
 
-Keep it at a single machine (`fly scale count 1`), for the reason given just above.
+Keep it at a single machine (`flyctl scale count 1`), for the reason given just above.
 
 ## Branches
 

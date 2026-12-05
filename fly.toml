@@ -7,7 +7,7 @@
 # adding sticky sessions first.
 #
 # Change `app` to a name you own, and `primary_region` to the region nearest
-# your players (`fly platform regions` lists them).
+# your players (`flyctl platform regions` lists them).
 
 app = "detective-game"
 primary_region = "iad"
