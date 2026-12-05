@@ -90,6 +90,28 @@ ordering and rate limiting are per-process, so two instances would each see
 half the picture. Running more than one means moving those to Redis and adding
 sticky sessions first.
 
+### Fly.io
+
+`fly.toml` is set up for this: one machine that is never parked, a health check
+on `/api/health`, and migrations as the release command. Change `app` to a name
+you own and `primary_region` to the region nearest your players.
+
+```bash
+fly launch --no-deploy          # claims the app name, keeps this fly.toml
+fly postgres create             # or bring your own database
+fly postgres attach <db-name>   # sets DATABASE_URL for you
+```
+
+Then set the two secrets Fly cannot work out for you, and deploy:
+
+```bash
+fly secrets set SESSION_SECRET="$(node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))")"
+fly secrets set APP_ORIGIN="https://<your-app>.fly.dev"
+fly deploy
+```
+
+Keep it at a single machine (`fly scale count 1`), for the reason given just above.
+
 ## Branches
 
 `main` is production, `develop` is integration, and features land on

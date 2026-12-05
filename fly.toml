@@ -1,0 +1,51 @@
+# Fly.io configuration.
+#
+# One machine, always running. Presence, command ordering and per-connection
+# rate limiting live in this process's memory, and players hold open WebSockets,
+# so a second machine would see half the picture and a stopped one would drop
+# every game in progress. Scaling past one means moving that state to Redis and
+# adding sticky sessions first.
+#
+# Change `app` to a name you own, and `primary_region` to the region nearest
+# your players (`fly platform regions` lists them).
+
+app = "detective-game"
+primary_region = "iad"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[deploy]
+  # Runs on its own machine, with the same image and secrets, before the new
+  # version serves anything. A failed migration stops the release.
+  release_command = "npm run migrate:deploy"
+  strategy = "immediate"
+
+[env]
+  PORT = "3000"
+  HOST = "0.0.0.0"
+
+[http_service]
+  internal_port = 3000
+  force_https = true
+  # Never park the machine: stopping it severs every open socket.
+  auto_stop_machines = false
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [http_service.concurrency]
+    # WebSockets are long-lived, so connections is the meaningful measure.
+    type = "connections"
+    soft_limit = 200
+    hard_limit = 250
+
+  [[http_service.checks]]
+    path = "/api/health"
+    method = "GET"
+    interval = "15s"
+    timeout = "3s"
+    grace_period = "20s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"
