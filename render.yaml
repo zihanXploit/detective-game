@@ -1,0 +1,36 @@
+# Render blueprint: the free way to run this.
+#
+# A free web service spins down after 15 minutes with no traffic and takes
+# about a minute to wake, and Render may restart it at any time. That is
+# survivable here because no game state lives in the process: it is all in
+# Postgres, and clients resync when their socket reconnects. What players
+# will notice is the wait when the first of them arrives at a cold service.
+#
+# Pair it with a free Postgres elsewhere (Neon), not Render's own free
+# database, which is deleted 30 days after it is created.
+
+services:
+  - type: web
+    name: two-lanterns
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    # Singapore is the nearest Render region to South Asia, and matches the
+    # nearest Neon region, so the app and its database stay close together.
+    region: singapore
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # Render provides PORT itself; the server reads it.
+      - key: HOST
+        value: 0.0.0.0
+      # Generated once by Render and kept. Changing it signs every player out.
+      - key: SESSION_SECRET
+        generateValue: true
+      # Set these two in the Render dashboard: the connection string from your
+      # Postgres host, and the public URL Render gives this service.
+      - key: DATABASE_URL
+        sync: false
+      - key: APP_ORIGIN
+        sync: false

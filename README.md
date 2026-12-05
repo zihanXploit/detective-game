@@ -90,6 +90,70 @@ ordering and rate limiting are per-process, so two instances would each see
 half the picture. Running more than one means moving those to Redis and adding
 sticky sessions first.
 
+### Free hosting: Render and Neon
+
+This costs nothing and needs no card. The trade is that a free Render service
+spins down after 15 minutes without traffic and takes about a minute to wake,
+so whoever arrives first waits. Nothing is lost: game state lives in Postgres
+and clients resync when their socket reconnects.
+
+1. **Database.** Create a free project at [Neon](https://neon.com), region
+   AWS Singapore (`aws-ap-southeast-1`), the nearest one to South Asia. Copy
+   the direct connection string, the one whose host does NOT contain `-pooler`.
+   Prisma takes an advisory lock when it migrates, which the pooler does not
+   support, and one long-running server does not need pooling anyway. The free
+   plan is permanent and needs no card, but a project left untouched for 90
+   days may be deleted.
+2. **Migrate it**, from your machine, once per schema change:
+
+   ```bash
+   DATABASE_URL="<your Neon string>" npm run migrate:deploy
+   ```
+
+   Render's free plan has no pre-deploy hook, so migrations are run by hand.
+3. **Service.** At [Render](https://render.com): New → Blueprint, point it at
+   this repository. `render.yaml` sets up a free Docker web service in
+   Singapore with a health check on `/api/health`.
+4. **Two variables** in the Render dashboard: `DATABASE_URL`, the Neon string;
+   and `APP_ORIGIN`, the URL Render gives the service, e.g.
+   `https://two-lanterns.onrender.com`. `SESSION_SECRET` is generated for you.
+
+Do not use Render's own free Postgres: it is deleted 30 days after creation.
+
+### Fly.io
+
+Fly is not free. A personal account gets $5 of usage a month, which one small
+always-on machine fits inside at the time of writing, but a card must be on
+file and anything beyond the allowance is billed.
+
+Install the CLI first. On Windows the command is `flyctl`; macOS and Linux also
+alias it to `fly`.
+
+```bash
+winget install Fly-io.flyctl    # Windows; or: brew install flyctl
+flyctl auth login               # or `flyctl auth signup` for a new account
+```
+
+`fly.toml` is set up for this: one machine that is never parked, a health check
+on `/api/health`, and migrations as the release command. Change `app` to a name
+you own and `primary_region` to the region nearest your players.
+
+```bash
+flyctl launch --no-deploy          # claims the app name, keeps this fly.toml
+flyctl postgres create             # or bring your own database
+flyctl postgres attach <db-name>   # sets DATABASE_URL for you
+```
+
+Then set the two secrets Fly cannot work out for you, and deploy:
+
+```bash
+flyctl secrets set SESSION_SECRET="$(node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))")"
+flyctl secrets set APP_ORIGIN="https://<your-app>.fly.dev"
+flyctl deploy
+```
+
+Keep it at a single machine (`flyctl scale count 1`), for the reason given just above.
+
 ## Branches
 
 `main` is production, `develop` is integration, and features land on
