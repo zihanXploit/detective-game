@@ -9,7 +9,7 @@
 # Change `app` to a name you own, and `primary_region` to the region nearest
 # your players (`flyctl platform regions` lists them).
 
-app = "two-lanterns"
+app = "change-me"
 primary_region = "bom"
 
 [build]
