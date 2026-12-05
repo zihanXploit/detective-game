@@ -99,8 +99,11 @@ and clients resync when their socket reconnects.
 
 1. **Database.** Create a free project at [Neon](https://neon.com), region
    AWS Singapore (`aws-ap-southeast-1`), the nearest one to South Asia. Copy
-   the pooled connection string. The free plan is permanent and needs no card,
-   but a project left untouched for 90 days may be deleted.
+   the direct connection string, the one whose host does NOT contain `-pooler`.
+   Prisma takes an advisory lock when it migrates, which the pooler does not
+   support, and one long-running server does not need pooling anyway. The free
+   plan is permanent and needs no card, but a project left untouched for 90
+   days may be deleted.
 2. **Migrate it**, from your machine, once per schema change:
 
    ```bash
